@@ -1,0 +1,384 @@
+import { DECKS, SCRIPTS, deckNames, upgradeDecks } from './kana.js';
+import { exportHistory, importHistory, listSessions, saveSession } from './history.js';
+import { cardById, createSession, currentCard, isFinished, percent, results } from './session.js';
+import { h, s } from './dom.js';
+import { speak, stopSpeaking, unlockAudio } from './speech.js';
+import { progressChart } from './chart.js';
+
+const main = document.getElementById('main');
+const SESSION_KEY = 'kana.session';
+const OPTIONS_KEY = 'kana.options';
+const ORDER_NAMES = { sequential: 'Sequential', random: 'Random' };
+const FRONT_NAMES = { term: 'Term', pronunciation: 'Pronunciation' };
+
+let strokes = {};
+let flipped = false;
+
+// ---------- Browser storage: the session in progress and last options.
+// Finished sessions are in history.js.
+
+function load(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+function store(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.error(err); // Storage is full. Keep studying: the results screen says if saving fails.
+  }
+}
+
+function loadSession() {
+  const saved = load(SESSION_KEY);
+  const usable = saved?.cardIds?.length && Array.isArray(saved.answers) && Array.isArray(saved.decks) && saved.cardIds.every(cardById);
+  return usable ? { ...saved, decks: upgradeDecks(saved.decks) } : null;
+}
+let session = loadSession();
+
+function setSession(next) {
+  session = next;
+  if (next) store(SESSION_KEY, next);
+  else localStorage.removeItem(SESSION_KEY);
+}
+
+// ---------- Shared pieces
+
+function play(card) {
+  speak(card.audio).catch((err) => {
+    console.error(err);
+    const section = main.querySelector('.card');
+    if (section && !section.querySelector('.sound-error')) {
+      section.append(h('p', { class: 'sound-error', role: 'alert' }, 'Couldn’t play the sound. Check your connection, then try again.'));
+    }
+  });
+}
+
+const playButton = (card, big) =>
+  h('button', {
+    type: 'button', class: big ? 'play play-big' : 'play', onclick: () => play(card),
+    // Keep focus where it was, so Space still flips the card after a mouse click here.
+    onmousedown: (e) => e.preventDefault(),
+  },
+    s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' },
+      s('path', { d: 'M4 9v6h4l5 4V5L8 9H4z', fill: 'currentColor' }),
+      s('path', { d: 'M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' })),
+    big ? 'Play again' : 'Play');
+
+const strokeDiagram = (char) =>
+  s('svg', { class: 'strokes', viewBox: '0 0 109 109', role: 'img', 'aria-label': `Stroke order for ${char}, ${strokes[char].length} strokes` },
+    s('path', { class: 'guide', d: 'M54.5 0V109M0 54.5H109' }),
+    strokes[char].map(({ d }) => s('path', { class: 'stroke', d })),
+    strokes[char].map(({ x, y }, i) => s('text', { x, y }, String(i + 1))));
+
+// ---------- Start screen
+
+const radio = (name, value, label, checked, disabled) =>
+  h('label', { class: 'choice' },
+    h('input', { type: 'radio', name, value, checked, disabled }), h('span', null, label));
+
+function renderStart() {
+  const last = load(OPTIONS_KEY) ?? { decks: ['hiragana-basic'], order: 'sequential', front: 'term' };
+  const lastDecks = upgradeDecks(last.decks);
+  const start = h('button', { type: 'submit', class: 'primary' });
+
+  const read = () => {
+    const data = new FormData(form);
+    return { decks: data.getAll('deck'), order: data.get('order'), front: data.get('front') };
+  };
+  const update = () => {
+    const count = read().decks.reduce((n, d) => n + DECKS[d].cards.length, 0);
+    start.disabled = !count;
+    start.textContent = count ? `Study ${count} cards` : 'Choose at least one deck';
+  };
+
+  const form = h('form', {
+    class: 'setup',
+    onchange: update,
+    onsubmit: (e) => {
+      e.preventDefault();
+      if (session?.answers.length &&
+          !confirm('Starting a new session discards the one in progress. Continue?')) return;
+      unlockAudio();
+      const options = read();
+      store(OPTIONS_KEY, options);
+      setSession(createSession(options));
+      location.hash = 'study';
+    },
+  },
+    h('div', { class: 'scripts' }, Object.entries(SCRIPTS).map(([script, name]) =>
+      h('fieldset', null, h('legend', null, name),
+        h('div', { class: 'decks' }, Object.entries(DECKS).filter(([, deck]) => deck.script === script).map(([id, deck]) =>
+          h('label', { class: 'deck' },
+            h('input', { type: 'checkbox', name: 'deck', value: id, checked: lastDecks.includes(id) }),
+            h('span', { class: 'kana', lang: 'ja', 'aria-hidden': 'true' }, deck.sample),
+            h('span', null, h('b', null, deck.name), h('small', null, `${deck.cards.length} cards`)))))))),
+    h('fieldset', null, h('legend', null, 'Order'),
+      h('div', { class: 'choices' }, Object.entries(ORDER_NAMES).map(([v, label]) => radio('order', v, label, last.order === v)))),
+    h('fieldset', null, h('legend', null, 'Front of card'),
+      h('div', { class: 'choices' }, Object.entries(FRONT_NAMES).map(([v, label]) => radio('front', v, label, last.front === v)))),
+    start);
+
+  main.replaceChildren(
+    h('h1', null, 'Study session'),
+    session && h('div', { class: 'resume' },
+      h('span', null, h('b', null, isFinished(session) ? 'Finished session not saved yet' : 'Session in progress'),
+        h('small', null, `${deckNames(session.decks)}, ${session.answers.length} of ${session.cardIds.length} answered`)),
+      h('a', { class: 'button', href: '#study' }, isFinished(session) ? 'Open' : 'Continue')) || '',
+    form,
+    // Only iPhones and iPads have `standalone`. An app on the Home Screen has its own storage.
+    navigator.standalone === false && matchMedia('(pointer: coarse)').matches
+      ? h('p', { class: 'hint' }, 'Before you start, add Kana to your Home Screen from the Share menu. Safari can delete your history if you don’t open the site for a week.')
+      : '');
+  update();
+}
+
+// ---------- Study screen
+
+function renderCard() {
+  flipped = false;
+  const card = currentCard(session);
+  const done = session.answers.length;
+  const total = session.cardIds.length;
+  const byEar = session.front === 'pronunciation';
+
+  const flipButton = h('button', { type: 'button', class: 'primary', onclick: flip }, 'Show answer ', h('kbd', null, 'Space'));
+  main.replaceChildren(
+    h('div', { class: 'progress' },
+      h('span', null, `${done + 1} / ${total}`),
+      h('progress', { max: total, value: done, 'aria-label': 'Cards answered' }),
+      h('button', { type: 'button', class: 'quiet', onclick: endSession }, 'End session')),
+    h('section', { class: 'card', 'aria-label': 'Card', tabindex: -1 },
+      h('p', { class: 'deck-name' }, SCRIPTS[card.script]),
+      byEar
+        ? [playButton(card, true), card.hint && h('p', { class: 'hint' }, card.hint)]
+        : h('p', { class: 'term kana', lang: 'ja' }, card.term)),
+    h('div', { class: 'actions' }, flipButton));
+  flipButton.focus();
+  if (byEar) play(card);
+}
+
+function flip() {
+  if (flipped) return;
+  flipped = true;
+  const card = currentCard(session);
+  const section = main.querySelector('.card');
+  section.replaceChildren(
+    h('p', { class: 'deck-name' }, SCRIPTS[card.script]),
+    h('div', { class: 'answer' },
+      h('p', { class: 'term kana', lang: 'ja' }, card.term),
+      h('div', null, h('p', { class: 'romaji' }, card.romaji), playButton(card))),
+    h('div', { class: 'diagrams' }, [...card.term].map(strokeDiagram)));
+  main.querySelector('.actions').replaceChildren(
+    h('button', { type: 'button', onclick: () => grade(false) }, h('kbd', null, '←'), ' Missed it'),
+    h('button', { type: 'button', onclick: () => grade(true) }, 'Got it ', h('kbd', null, '→')));
+  // Not on a grade button: a second press of Space must not grade the card.
+  section.focus();
+  play(card);
+}
+
+function grade(correct) {
+  if (!flipped) return;
+  stopSpeaking();
+  setSession({ ...session, answers: [...session.answers, correct] });
+  if (isFinished(session)) renderResults();
+  else renderCard();
+}
+
+function endSession() {
+  if (!confirm('End this session? It won’t be recorded.')) return;
+  setSession(null);
+  location.hash = '';
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!main.querySelector('.card') || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === ' ' && !e.target.closest('button, a')) {
+    e.preventDefault();
+    flip();
+  } else if (e.key === 'ArrowRight' && flipped) {
+    grade(true);
+  } else if (e.key === 'ArrowLeft' && flipped) {
+    grade(false);
+  } else if (e.key.toLowerCase() === 'p' && (flipped || session.front === 'pronunciation')) {
+    // On a term-first card the sound would give the answer away.
+    play(currentCard(session));
+  }
+});
+
+// ---------- Results
+
+function renderResults() {
+  const finished = session;
+  const { correct, total, missed } = results(finished);
+  const status = h('div', { class: 'save-status', role: 'status' });
+
+  const save = () => {
+    try {
+      saveSession(localStorage, finished);
+    } catch (err) {
+      console.error(err);
+      status.replaceChildren(
+        'Not saved: this browser’s storage is full or can’t be read. ',
+        h('button', { type: 'button', onclick: save }, 'Retry'));
+      return;
+    }
+    if (session?.id === finished.id) setSession(null);
+    status.replaceChildren('Saved to your history.');
+    // Asks the browser not to clear the history when it runs low on space.
+    if (listSessions(localStorage).length === 1) navigator.storage?.persist?.().catch(console.error);
+  };
+
+  main.replaceChildren(
+    h('h1', { tabindex: -1 }, 'Session complete'),
+    h('p', { class: 'score' }, `${percent(correct, total)}%`),
+    h('p', { class: 'score-detail' }, `${correct} of ${total} right. ${deckNames(finished.decks)}, ${ORDER_NAMES[finished.order].toLowerCase()} order, ${FRONT_NAMES[finished.front].toLowerCase()} on the front.`),
+    status,
+    missed.length ? h('h2', null, `Missed (${missed.length})`) : '',
+    h('ul', { class: 'missed' }, missed.map((c) =>
+      h('li', null, h('span', { class: 'kana', lang: 'ja' }, c.term), h('small', null, c.romaji)))),
+    h('div', { class: 'actions' },
+      h('a', { class: 'button primary', href: '#' }, 'New session'),
+      h('a', { class: 'button', href: '#history' }, 'See history')));
+  main.querySelector('h1').focus();
+  save();
+}
+
+// ---------- History
+
+const only = (script) => (x) => x.decks.every((d) => DECKS[d].script === script);
+const FILTERS = {
+  all: ['All sessions', () => true],
+  hiragana: ['Hiragana', only('hiragana')],
+  katakana: ['Katakana', only('katakana')],
+  both: ['Both scripts', (x) => !only('hiragana')(x) && !only('katakana')(x)],
+};
+
+async function exportToFile() {
+  const name = `kana-history-${new Date().toLocaleDateString('sv')}.json`; // sv gives 2026-01-31
+  const file = new File([exportHistory(localStorage)], name, { type: 'application/json' });
+  // Downloads are unreliable in apps opened from a phone's home screen.
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+    } catch (err) {
+      if (err.name !== 'AbortError') throw err; // AbortError: the share sheet was closed
+    }
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  h('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+async function importFromFile(file) {
+  let message;
+  try {
+    const added = importHistory(localStorage, await file.text());
+    message = added ? `Added ${added} ${added === 1 ? 'session' : 'sessions'}.` : 'Nothing new: these sessions are already here.';
+  } catch (err) {
+    console.error(err);
+    message = 'Couldn’t import that file, so nothing changed. Choose a file exported from Kana.';
+  }
+  if (route() === 'history') renderHistory(message);
+}
+
+function backup(isEmpty, message) {
+  const status = h('p', { role: 'status' }, message);
+  const picker = h('input', {
+    type: 'file', accept: '.json,application/json', hidden: true,
+    onchange: () => picker.files[0] && importFromFile(picker.files[0]),
+  });
+  return h('section', { class: 'backup' },
+    h('h2', null, 'Backup'),
+    h('p', null, 'Your history is saved only in this browser. Export it to keep a copy or move it to another device.'),
+    h('div', { class: 'choices' },
+      h('button', {
+        type: 'button', disabled: isEmpty,
+        onclick: () => exportToFile().catch((err) => {
+          console.error(err);
+          status.replaceChildren('Couldn’t export your history. Try again.');
+        }),
+      }, 'Export'),
+      h('button', { type: 'button', onclick: () => picker.click() }, 'Import'), picker),
+    status);
+}
+
+function renderHistory(message) {
+  main.replaceChildren(h('h1', null, 'History'));
+  let sessions;
+  try {
+    sessions = listSessions(localStorage);
+  } catch (err) {
+    console.error(err);
+    main.append(h('p', null, 'Couldn’t read the history saved in this browser. It hasn’t been changed.'));
+    return;
+  }
+  if (!sessions.length) {
+    main.append(
+      h('p', null, 'Finish a session and it will show up here.'),
+      h('a', { class: 'button primary', href: '#' }, 'Start a session'),
+      backup(true, message));
+    return;
+  }
+
+  const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (x) => dateFmt.format(new Date(x.finishedAt));
+  const content = h('div');
+  const show = (key) => {
+    const shown = sessions.filter(FILTERS[key][1]);
+    if (!shown.length) return content.replaceChildren(h('p', null, 'No sessions with these decks yet.'));
+    content.replaceChildren(
+      h('h2', null, 'Success rate'),
+      progressChart(shown, (x) => `${when(x)}, ${deckNames(x.decks)}, ${FRONT_NAMES[x.front].toLowerCase()} first`),
+      h('h2', null, 'Sessions'),
+      h('div', { class: 'table-wrap' }, h('table', null,
+        h('thead', null, h('tr', null, ['Date', 'Decks', 'Order', 'Front', 'Right', 'Rate'].map((t, i) =>
+          h('th', { scope: 'col', class: i > 3 && 'num' }, t)))),
+        h('tbody', null, shown.toReversed().map((x) => h('tr', null,
+          h('td', null, when(x)), h('td', null, deckNames(x.decks)),
+          h('td', null, ORDER_NAMES[x.order]), h('td', null, FRONT_NAMES[x.front]),
+          h('td', { class: 'num' }, `${x.correct} / ${x.total}`),
+          h('td', { class: 'num' }, `${percent(x.correct, x.total)}%`)))))));
+  };
+  main.append(
+    h('div', { class: 'choices', role: 'group', 'aria-label': 'Decks', onchange: (e) => show(e.target.value) },
+      Object.entries(FILTERS).map(([key, [label]]) => radio('filter', key, label, key === 'all'))),
+    content,
+    backup(false, message));
+  show('all');
+}
+
+// ---------- Routing
+
+const route = () => location.hash.slice(1);
+
+function render() {
+  stopSpeaking();
+  for (const a of document.querySelectorAll('[data-route]')) {
+    if (a.dataset.route === (route() === 'history' ? 'history' : '')) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  if (route() === 'history') renderHistory();
+  else if (route() === 'study' && session) isFinished(session) ? renderResults() : renderCard();
+  else renderStart();
+}
+
+try {
+  const res = await fetch('strokes.json');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  strokes = (await res.json()).strokes;
+  addEventListener('hashchange', render);
+  render();
+} catch (err) {
+  console.error(err);
+  main.replaceChildren(h('p', null, 'Couldn’t load the app. Check your connection, then reload.'));
+}
+
+// Saves the whole app for offline use. Not while developing: edits would seem to have no effect.
+if (navigator.serviceWorker && !['localhost', '127.0.0.1'].includes(location.hostname)) {
+  navigator.serviceWorker.register('sw.js').catch(console.error);
+}

@@ -1,0 +1,148 @@
+:root {
+  color-scheme: light dark; /* follows the system until a theme is chosen */
+  --page: light-dark(#f4f5f6, #111213);
+  --surface: light-dark(#ffffff, #191919);
+  --text: light-dark(#191919, #efefef);
+  --muted: light-dark(#5f6368, #a3a7ac);
+  --line: light-dark(#dcdfe3, #35383c);
+  --accent: light-dark(#1b64be, #6aabf1);
+  --accent-wash: light-dark(#e8f1fc, #1b2a3c);
+  --on-accent: light-dark(#ffffff, #10151b);
+  --series: light-dark(#257de0, #338ced);
+  --stroke-number: light-dark(#c8322f, #ff8078);
+}
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+header, main, footer { width: 100%; max-width: 720px; margin-inline: auto; padding-inline: 20px; }
+header { display: flex; justify-content: space-between; align-items: center; padding-block: 16px; }
+main { flex: 1; padding-block: 16px 40px; }
+footer { padding-block: 16px; color: var(--muted); font-size: 13px; }
+footer a { color: inherit; }
+
+.brand { font-weight: 700; font-size: 20px; color: inherit; text-decoration: none; }
+nav { display: flex; align-items: center; gap: 20px; }
+#theme { width: 44px; padding: 0; margin-right: -11px; }
+#theme svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+nav a { color: var(--muted); text-decoration: none; padding-block: 6px; border-bottom: 2px solid transparent; }
+nav a[aria-current] { color: var(--text); border-color: var(--accent); }
+
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 20px; }
+h2 { font-size: 17px; margin: 28px 0 10px; }
+h1:focus, .card:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Textbook faces first: their shapes match how kana are written by hand. */
+.kana { font-family: "YuKyokasho", "Klee", "Klee One", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif; }
+
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 8px 18px;
+  font: inherit; font-weight: 600; color: var(--text); text-decoration: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+}
+button:hover:not(:disabled), .button:hover { border-color: var(--accent); }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.quiet { border-color: transparent; background: none; color: var(--muted); font-weight: 400; padding-inline: 8px; }
+kbd { font: 12px/1 system-ui, sans-serif; padding: 4px 6px; border: 1px solid currentColor; border-radius: 4px; opacity: .7; }
+@media (hover: none) { kbd { display: none; } }
+
+/* Start */
+.resume {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 14px 16px; margin-bottom: 24px; background: var(--accent-wash); border-radius: 8px;
+}
+small { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
+.setup { display: grid; gap: 24px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.scripts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 16px; }
+.decks { display: grid; gap: 8px; }
+.deck, .choice { cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.deck { display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
+.deck .kana { width: 72px; font-size: 36px; line-height: 1; text-align: center; white-space: nowrap; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; }
+input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.deck:has(:checked), .choice:has(:checked) { border-color: var(--accent); background: var(--accent-wash); }
+
+/* Study */
+.progress { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+progress { flex: 1; min-width: 0; height: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--line); }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--accent); }
+progress::-moz-progress-bar { background: var(--accent); }
+.card {
+  position: relative; min-height: 430px; padding: 48px 20px 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+}
+.card p { margin: 0; }
+.deck-name { position: absolute; top: 16px; left: 20px; color: var(--muted); font-size: 14px; }
+.term { font-size: 150px; line-height: 1.1; white-space: nowrap; }
+.hint, .sound-error { color: var(--muted); }
+.play { min-height: 40px; padding: 6px 14px; }
+.play svg { width: 20px; height: 20px; }
+.play-big { flex-direction: column; padding: 28px 36px; }
+.play-big svg { width: 72px; height: 72px; }
+.answer { display: flex; align-items: center; gap: 32px; }
+.answer .term { font-size: 80px; }
+.romaji { font-size: 34px; font-weight: 600; line-height: 1.3; }
+.diagrams { display: flex; justify-content: center; gap: 12px; width: 100%; }
+.strokes { flex: 0 1 230px; min-width: 0; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 4px; }
+.guide { stroke: var(--line); stroke-width: .7; stroke-dasharray: 3 3; }
+.stroke { fill: none; stroke: var(--text); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.strokes text { fill: var(--stroke-number); font: 600 9px system-ui, sans-serif; }
+.actions { display: flex; gap: 12px; margin-top: 16px; }
+.actions > * { flex: 1; min-height: 52px; }
+
+/* Results */
+.score { font-size: 72px; font-weight: 700; line-height: 1; margin: 0 0 8px; }
+.score-detail { margin: 0 0 8px; }
+.save-status { color: var(--muted); }
+.missed { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.missed li { min-width: 68px; padding: 8px 10px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.missed .kana { font-size: 28px; line-height: 1.2; }
+
+/* History */
+.backup { margin-top: 36px; }
+.backup p { margin: 0 0 12px; color: var(--muted); }
+.backup [role=status] { margin-top: 12px; }
+.chart { position: relative; height: 260px; background: var(--surface); border-radius: 8px; }
+.chart svg { display: block; border-radius: 8px; touch-action: pan-y; }
+.grid { stroke: var(--line); }
+.crosshair { stroke: var(--muted); }
+.tick { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.line { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dot { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
+.end-label { fill: var(--text); font-size: 13px; font-weight: 600; }
+.tooltip {
+  position: absolute; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: 100%;
+  padding: 8px 12px; font-size: 13px; color: var(--muted);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px rgb(0 0 0 / .14);
+}
+.tooltip strong { color: var(--text); font-size: 16px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 10px 12px 10px 0; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 14px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 480px) {
+  .term { font-size: 120px; }
+  .answer { gap: 20px; }
+  .answer .term { font-size: 64px; }
+  .card { min-height: 380px; }
+}

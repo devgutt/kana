@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Kana</title>
+  <meta name="description" content="Flash cards for studying hiragana and katakana. Works offline.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23257de0'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white'>あ</text></svg>">
+  <script>
+    // Runs before the first paint, so the page never flashes the wrong theme.
+    const theme = localStorage.getItem('kana.theme');
+    if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="theme.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="#">Kana</a>
+    <nav>
+      <a href="#" data-route="">Study</a>
+      <a href="#history" data-route="history">History</a>
+      <button type="button" id="theme" class="quiet"></button>
+    </nav>
+  </header>
+  <main id="main"></main>
+  <footer>
+    Stroke diagrams adapted from <a href="https://kanjivg.tagaini.net">KanjiVG</a>, © Ulrich Apel,
+    <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.
+    Voice: <a href="https://voicevox.hiroshiba.jp/">VOICEVOX</a>:<span lang="ja">九州そら</span>
+  </footer>
+</body>
+</html>
