@@ -24,6 +24,7 @@ as `http://kana.localhost:3002`.
   raise `version` in `public/history.js` and convert the old one.
 - Card ids such as `hiragana:あ` and deck ids such as `hiragana-basic` are saved in it.
   Don't change them. Keep `upgradeDecks`: older sessions may use `hiragana` or `katakana`.
+- Only Clear history on the History page deletes it, after a warning.
 - Unreadable history must raise an error, never be replaced with an empty one.
 - The app sends nothing anywhere. Don't add analytics, web fonts or other outside requests.
 

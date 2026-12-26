@@ -46,6 +46,12 @@ export function listSessions(storage) {
   return text === null ? [] : readAll(text);
 }
 
+/** Deletes every finished session, for good. Throws, and deletes nothing, if they can't be read. */
+export function clearHistory(storage) {
+  listSessions(storage);
+  storage.removeItem(KEY);
+}
+
 function add(storage, incoming) {
   const saved = listSessions(storage);
   const known = new Set(saved.map((x) => x.id));

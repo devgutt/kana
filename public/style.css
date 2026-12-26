@@ -10,6 +10,7 @@
   --on-accent: light-dark(#ffffff, #10151b);
   --series: light-dark(#257de0, #338ced);
   --stroke-number: light-dark(#c8322f, #ff8078);
+  --danger: light-dark(#c8322f, #ff8078);
 }
 [data-theme="light"] { color-scheme: light; }
 [data-theme="dark"] { color-scheme: dark; }
@@ -52,10 +53,23 @@ button, .button {
 }
 button:hover:not(:disabled), .button:hover { border-color: var(--accent); }
 .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.danger { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
+.danger-text { color: var(--danger); }
 button:disabled { opacity: .55; cursor: not-allowed; }
 .quiet { border-color: transparent; background: none; color: var(--muted); font-weight: 400; padding-inline: 8px; }
 kbd { font: 12px/1 system-ui, sans-serif; padding: 4px 6px; border: 1px solid currentColor; border-radius: 4px; opacity: .7; }
 @media (hover: none) { kbd { display: none; } }
+
+/* Popup */
+dialog {
+  width: calc(100% - 40px); max-width: 420px; padding: 0; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / .25);
+}
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog form { padding: 24px; }
+dialog h2 { font-size: 20px; line-height: 1.3; margin: 0 0 8px; }
+dialog p { margin: 0 0 24px; color: var(--muted); }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
 
 /* Start */
 .resume {

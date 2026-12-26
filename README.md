@@ -37,10 +37,12 @@ A new version downloads in the background and appears the next time you open the
 There is no account and no server. Finished sessions are saved only in your browser, so
 each device has its own history, and clearing the browser's data for this site deletes it.
 
-The History page has two buttons for that:
+The History page has three buttons for that:
 
 - **Export** saves your history to a file, as a backup or to move it to another device.
 - **Import** adds the sessions from that file. Ones you already have are skipped.
+- **Clear history** deletes all finished sessions from this browser, after a warning. It can't
+  be undone.
 
 A session in progress also stays in the browser until you finish it. Sessions you end
 early are not recorded.

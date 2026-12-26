@@ -1,6 +1,6 @@
 import { DECKS, SCRIPTS, deckNames, upgradeDecks } from './kana.js';
 import { wordFor } from './words.js';
-import { exportHistory, importHistory, listSessions, saveSession } from './history.js';
+import { clearHistory, exportHistory, importHistory, listSessions, saveSession } from './history.js';
 import { cardById, createSession, currentCard, isFinished, percent, results } from './session.js';
 import { h, s } from './dom.js';
 import { speak, stopSpeaking, unlockAudio } from './speech.js';
@@ -47,6 +47,29 @@ function setSession(next) {
 }
 
 // ---------- Shared pieces
+
+/** Asks in a popup on the page. Resolves to true only if the person presses the confirm button. */
+function ask({ title, text, confirm }) {
+  const dialog = h('dialog', {
+    'aria-labelledby': 'dialog-title', 'aria-describedby': 'dialog-text',
+    onclick: (e) => e.target === dialog && dialog.close(), // outside the popup
+  },
+    h('form', { method: 'dialog' },
+      h('h2', { id: 'dialog-title' }, title),
+      h('p', { id: 'dialog-text' }, text),
+      h('div', { class: 'dialog-actions' },
+        // First, so it has the focus: pressing Enter or Space by accident is harmless.
+        h('button', { value: '' }, 'Cancel'),
+        h('button', { value: 'yes', class: 'danger' }, confirm))));
+  document.body.append(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(dialog.returnValue === 'yes');
+    });
+  });
+}
 
 const kanaSound = (card) => `audio/${card.audio}.wav`;
 const wordSound = (word) => `audio/words/${word.audio}.mp3`;
@@ -126,11 +149,14 @@ function renderStart() {
       const options = read();
       if (options.decks.length) store(OPTIONS_KEY, options);
     },
-    onsubmit: (e) => {
+    onsubmit: async (e) => {
       e.preventDefault();
-      if (session?.answers.length &&
-          !confirm('Starting a new session discards the one in progress. Continue?')) return;
       unlockAudio();
+      if (session?.answers.length && !await ask({
+        title: 'Start a new session?',
+        text: `You have a session in progress, with ${session.answers.length} of ${session.cardIds.length} cards answered. Starting a new one discards it.`,
+        confirm: 'Start new session',
+      })) return;
       setSession(createSession(read()));
       location.hash = 'study';
     },
@@ -175,7 +201,10 @@ function renderCard() {
     h('div', { class: 'progress' },
       h('span', null, `${done + 1} / ${total}`),
       h('progress', { max: total, value: done, 'aria-label': 'Cards answered' }),
-      h('button', { type: 'button', class: 'quiet', onclick: endSession }, 'End session')),
+      h('button', {
+        type: 'button', class: 'quiet', onclick: endSession,
+        onmousedown: (e) => e.preventDefault(), // as in playButton
+      }, 'End session')),
     h('section', { class: 'card', 'aria-label': 'Card', tabindex: -1 },
       h('p', { class: 'deck-name' }, SCRIPTS[card.script]),
       byEar
@@ -215,14 +244,18 @@ function grade(correct) {
   else renderCard();
 }
 
-function endSession() {
-  if (!confirm('End this session? It won’t be recorded.')) return;
+async function endSession() {
+  if (!await ask({
+    title: 'End this session?',
+    text: 'It won’t be saved to your history.',
+    confirm: 'End session',
+  })) return;
   setSession(null);
   location.hash = '';
 }
 
 document.addEventListener('keydown', (e) => {
-  if (!main.querySelector('.card') || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!main.querySelector('.card') || document.querySelector('dialog') || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === ' ' && !e.target.closest('button, a')) {
     e.preventDefault();
     flip();
@@ -334,8 +367,30 @@ function backup(isEmpty, message) {
     status);
 }
 
+function clearSection(count) {
+  const sessions = count === 1 ? 'your 1 session' : `all ${count} sessions`;
+  const clear = async () => {
+    if (!await ask({
+      title: 'Clear your history?',
+      text: `This deletes ${sessions} and your success rate from this browser. It can’t be undone. To keep a copy, cancel and use Export first.`,
+      confirm: 'Clear history',
+    })) return;
+    try {
+      clearHistory(localStorage);
+    } catch (err) {
+      console.error(err); // it can't be read: the page says so
+    }
+    renderHistory('Your history was cleared.');
+    main.querySelector('h1').focus();
+  };
+  return h('section', { class: 'backup' },
+    h('h2', null, 'Clear history'),
+    h('p', null, 'Deletes all your finished sessions from this browser, to start over.'),
+    h('button', { type: 'button', class: 'danger-text', onclick: clear }, 'Clear history'));
+}
+
 function renderHistory(message) {
-  main.replaceChildren(h('h1', null, 'History'));
+  main.replaceChildren(h('h1', { tabindex: -1 }, 'History'));
   let sessions;
   try {
     sessions = listSessions(localStorage);
@@ -375,7 +430,8 @@ function renderHistory(message) {
     h('div', { class: 'choices', role: 'group', 'aria-label': 'Decks', onchange: (e) => show(e.target.value) },
       Object.entries(FILTERS).map(([key, [label]]) => radio('filter', key, label, key === 'all'))),
     content,
-    backup(false, message));
+    backup(false, message),
+    clearSection(sessions.length));
   show('all');
 }
 
@@ -408,6 +464,7 @@ const route = () => location.hash.slice(1);
 
 function render() {
   stopSpeaking();
+  document.querySelector('dialog')?.close(); // for example, the Back button was pressed
   for (const a of document.querySelectorAll('[data-route]')) {
     if (a.dataset.route === (['history', 'about'].includes(route()) ? route() : '')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');

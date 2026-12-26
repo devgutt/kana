@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { exportHistory, importHistory, listSessions, saveSession } from '../public/history.js';
+import { clearHistory, exportHistory, importHistory, listSessions, saveSession } from '../public/history.js';
 import { createSession } from '../public/session.js';
 
 function fakeStorage() {
   const data = new Map();
-  return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)) };
+  return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k) };
 }
 function finished(decks = ['hiragana-basic'], missed = [1, 5]) {
   const s = createSession({ decks, order: 'sequential', front: 'term' });
@@ -69,11 +69,23 @@ test('a bad file changes nothing', () => {
   assert.equal(storage.getItem('kana.history'), before);
 });
 
+test('clearing deletes the history and nothing else', () => {
+  const storage = fakeStorage();
+  storage.setItem('kana.session', 'in progress');
+  storage.setItem('another-app', 'data');
+  saveSession(storage, finished());
+  clearHistory(storage);
+  assert.deepEqual(listSessions(storage), []);
+  assert.deepEqual([storage.getItem('kana.session'), storage.getItem('another-app')], ['in progress', 'data']);
+  assert.equal(saveSession(storage, finished()), true);
+});
+
 test('full storage and unreadable history raise an error and lose nothing', () => {
   const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
   assert.throws(() => saveSession(full, finished()), /Quota/);
   const damaged = fakeStorage();
   damaged.setItem('kana.history', '{"half');
   assert.throws(() => saveSession(damaged, finished()));
+  assert.throws(() => clearHistory(damaged));
   assert.equal(damaged.getItem('kana.history'), '{"half');
 });
