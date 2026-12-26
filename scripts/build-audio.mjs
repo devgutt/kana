@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 import { DECKS } from '../public/kana.js';
 
 const ENGINE = process.env.VOICEVOX_URL || 'http://127.0.0.1:50021';
-// Changing the voice also changes the credit: index.html, README.md and audio/TERMS.txt.
+// Changing the voice also changes the credit: public/app.js, README.md and audio/TERMS.txt.
 const { values: options } = parseArgs({ options: {
   voice: { type: 'string', default: '九州そら' },
   out: { type: 'string', default: fileURLToPath(new URL('../public/audio/', import.meta.url)) },

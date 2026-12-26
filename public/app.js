@@ -80,8 +80,18 @@ const radio = (name, value, label, checked, disabled) =>
   h('label', { class: 'choice' },
     h('input', { type: 'radio', name, value, checked, disabled }), h('span', null, label));
 
+/** Only iPhones and iPads in Safari: a Home Screen app has its own, safer storage. */
+function needsInstallNote() {
+  if (navigator.standalone !== false || !matchMedia('(pointer: coarse)').matches) return false;
+  try {
+    return !listSessions(localStorage).length;
+  } catch {
+    return false; // there is a history, it just can't be read
+  }
+}
+
 function renderStart() {
-  const last = load(OPTIONS_KEY) ?? { decks: ['hiragana-basic'], order: 'sequential', front: 'term' };
+  const last = load(OPTIONS_KEY) ?? { decks: ['hiragana-basic'], order: 'random', front: 'term' };
   const lastDecks = upgradeDecks(last.decks);
   const start = h('button', { type: 'submit', class: 'primary' });
 
@@ -97,15 +107,17 @@ function renderStart() {
 
   const form = h('form', {
     class: 'setup',
-    onchange: update,
+    onchange: () => {
+      update();
+      const options = read();
+      if (options.decks.length) store(OPTIONS_KEY, options);
+    },
     onsubmit: (e) => {
       e.preventDefault();
       if (session?.answers.length &&
           !confirm('Starting a new session discards the one in progress. Continue?')) return;
       unlockAudio();
-      const options = read();
-      store(OPTIONS_KEY, options);
-      setSession(createSession(options));
+      setSession(createSession(read()));
       location.hash = 'study';
     },
   },
@@ -129,8 +141,7 @@ function renderStart() {
         h('small', null, `${deckNames(session.decks)}, ${session.answers.length} of ${session.cardIds.length} answered`)),
       h('a', { class: 'button', href: '#study' }, isFinished(session) ? 'Open' : 'Continue')) || '',
     form,
-    // Only iPhones and iPads have `standalone`. An app on the Home Screen has its own storage.
-    navigator.standalone === false && matchMedia('(pointer: coarse)').matches
+    needsInstallNote()
       ? h('p', { class: 'hint' }, 'Before you start, add Kana to your Home Screen from the Share menu. Safari can delete your history if you don’t open the site for a week.')
       : '');
   update();
@@ -352,6 +363,29 @@ function renderHistory(message) {
   show('all');
 }
 
+// ---------- About
+
+function renderAbout() {
+  const link = (href, text) => h('a', { href }, text);
+  main.replaceChildren(h('div', { class: 'about' },
+    h('h1', null, 'About Kana'),
+    h('p', null, 'Flash cards for learning to read hiragana and katakana. See a character or hear its sound, say your answer, then check it and mark whether you got it right.'),
+    h('h2', null, 'Works offline'),
+    h('p', null, 'After your first visit, the whole app is saved on your device and works with no connection.'),
+    h('h2', null, 'Your data stays with you'),
+    h('p', null, 'There is no account. Your sessions are saved only in this browser and are never sent anywhere. To keep a copy or move to another device, use Export on the ', link('#history', 'History'), ' page.'),
+    h('h2', null, 'On iPhone and iPad'),
+    h('p', null, 'Before you start, add Kana to your Home Screen from Safari’s Share menu, and always open it from there. Safari can delete your history if you don’t open the site for a week, and the Home Screen app keeps its own separate history.'),
+    h('h2', null, 'Credits'),
+    // The licenses require these credits: see AGENTS.md.
+    h('p', null, 'Stroke diagrams adapted from ', link('https://kanjivg.tagaini.net', 'KanjiVG'), ', © Ulrich Apel, ',
+      link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0'), '. Reduced to stroke paths and number positions.'),
+    h('p', null, 'Voice: ', link('https://voicevox.hiroshiba.jp/', 'VOICEVOX'), ':', h('span', { lang: 'ja' }, '九州そら'),
+      '. The recordings are not under an open license: see ',
+      // A new window, because the Home Screen app has no back button.
+      h('a', { href: 'audio/TERMS.txt', target: '_blank' }, 'their terms'), '.')));
+}
+
 // ---------- Routing
 
 const route = () => location.hash.slice(1);
@@ -359,10 +393,11 @@ const route = () => location.hash.slice(1);
 function render() {
   stopSpeaking();
   for (const a of document.querySelectorAll('[data-route]')) {
-    if (a.dataset.route === (route() === 'history' ? 'history' : '')) a.setAttribute('aria-current', 'page');
+    if (a.dataset.route === (['history', 'about'].includes(route()) ? route() : '')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   if (route() === 'history') renderHistory();
+  else if (route() === 'about') renderAbout();
   else if (route() === 'study' && session) isFinished(session) ? renderResults() : renderCard();
   else renderStart();
 }

@@ -34,7 +34,7 @@ as `http://kana.localhost:3002`.
 | `public/kana.js` | The card list and the six decks. Katakana is derived from hiragana |
 | `public/session.js` | Card order and scoring, with no page code |
 | `public/history.js` | Saving, export and import of finished sessions, with no page code |
-| `public/app.js` | Start, study, results and history screens |
+| `public/app.js` | Start, study, results, history and about screens |
 | `public/sw.js` | The offline copy: which files to keep |
 | `public/speech.js`, `theme.js`, `chart.js`, `dom.js` | Sound, light/dark mode, chart, HTML helpers |
 | `public/strokes.json`, `public/audio/` | Generated files: don't edit by hand |
@@ -55,5 +55,6 @@ If the card list changes, run `npm run build:strokes` (needs internet) and
   a mouse click, or Space will press them instead. See `playButton` in `public/app.js`.
 - With the term on the front, no sound may play before the flip: it gives away the answer.
 - Audio is recorded on purpose. The browser's own speech was silent on the owner's machine.
-- Keep the KanjiVG and VOICEVOX credits in the footer and README: their terms require them.
+- Keep the KanjiVG and VOICEVOX credits on the About page and in the README: their terms
+  require them.
 - Never publish recordings of Apple's system voices, such as Kyoko: its license forbids it.

@@ -25,11 +25,9 @@ body {
   color: var(--text);
   font: 16px/1.5 system-ui, sans-serif;
 }
-header, main, footer { width: 100%; max-width: 720px; margin-inline: auto; padding-inline: 20px; }
+header, main { width: 100%; max-width: 720px; margin-inline: auto; padding-inline: 20px; }
 header { display: flex; justify-content: space-between; align-items: center; padding-block: 16px; }
 main { flex: 1; padding-block: 16px 40px; }
-footer { padding-block: 16px; color: var(--muted); font-size: 13px; }
-footer a { color: inherit; }
 
 .brand { font-weight: 700; font-size: 20px; color: inherit; text-decoration: none; }
 nav { display: flex; align-items: center; gap: 20px; }
@@ -116,6 +114,11 @@ progress::-moz-progress-bar { background: var(--accent); }
 .missed li { min-width: 68px; padding: 8px 10px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .missed .kana { font-size: 28px; line-height: 1.2; }
 
+/* About */
+.about { max-width: 60ch; }
+.about p { margin: 0 0 10px; }
+.about a { color: var(--accent); }
+
 /* History */
 .backup { margin-top: 36px; }
 .backup p { margin: 0 0 12px; color: var(--muted); }
@@ -141,6 +144,7 @@ th { color: var(--muted); font-weight: 600; font-size: 14px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 480px) {
+  nav { gap: 14px; }
   .term { font-size: 120px; }
   .answer { gap: 20px; }
   .answer .term { font-size: 64px; }
