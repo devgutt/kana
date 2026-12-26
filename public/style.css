@@ -93,10 +93,13 @@ progress::-moz-progress-bar { background: var(--accent); }
 .hint, .sound-error { color: var(--muted); }
 .play { min-height: 40px; padding: 6px 14px; }
 .play svg { width: 20px; height: 20px; }
+.play-icon { flex: none; width: 44px; min-height: 44px; padding: 0; border-color: transparent; background: none; color: var(--muted); }
 .play-big { flex-direction: column; padding: 28px 36px; }
 .play-big svg { width: 72px; height: 72px; }
 .answer { display: flex; align-items: center; gap: 32px; }
 .answer .term { font-size: 80px; }
+.answer .play { margin-left: -24px; } /* closer to the romaji */
+.answer .play svg { width: 26px; height: 26px; }
 .romaji { font-size: 34px; font-weight: 600; line-height: 1.3; }
 .diagrams { display: flex; justify-content: center; gap: 12px; width: 100%; }
 .strokes { flex: 0 1 230px; min-width: 0; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 4px; }
@@ -110,7 +113,6 @@ progress::-moz-progress-bar { background: var(--accent); }
 .word .kana { flex: none; color: var(--text); font-size: 22px; line-height: 1.3; }
 .word b { color: var(--accent); font-weight: inherit; }
 .word-romaji { color: var(--text); }
-.word .play { flex: none; width: 44px; padding: 0; border-color: transparent; background: none; color: var(--muted); }
 .actions { display: flex; gap: 12px; margin-top: 16px; }
 .actions > * { flex: 1; min-height: 52px; }
 
@@ -156,6 +158,7 @@ th { color: var(--muted); font-weight: 600; font-size: 14px; }
   .term { font-size: 120px; }
   .answer { gap: 20px; }
   .answer .term { font-size: 64px; }
+  .answer .play { margin-left: -12px; }
   .card { min-height: 340px; padding: 40px 16px 12px; gap: 12px; }
-  .strokes { flex-basis: clamp(130px, 100dvh - 445px, 230px); } /* keeps the answer buttons on screen */
+  .strokes { flex-basis: clamp(130px, 100dvh - 431px, 230px); } /* keeps the answer buttons on screen */
 }

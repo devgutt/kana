@@ -79,7 +79,7 @@ function wordLine(card) {
   return h('div', { class: 'word' },
     h('span', { class: 'kana', lang: 'ja' }, before, h('b', null, card.term), after),
     h('span', null, h('span', { class: 'word-romaji' }, word.romaji), `\u00a0· ${word.meaning}`),
-    playButton(wordSound(word), { label: `Play ${word.romaji}` }));
+    playButton(wordSound(word), { style: 'play-icon', label: `Play ${word.romaji}` }));
 }
 
 const strokeDiagram = (char) =>
@@ -195,7 +195,8 @@ function flip() {
     h('p', { class: 'deck-name' }, SCRIPTS[card.script]),
     h('div', { class: 'answer' },
       h('p', { class: 'term kana', lang: 'ja' }, card.term),
-      h('div', null, h('p', { class: 'romaji' }, card.romaji), playButton(kanaSound(card), { text: 'Play' }))),
+      h('p', { class: 'romaji' }, card.romaji),
+      playButton(kanaSound(card), { style: 'play-icon', label: `Play ${card.romaji}` })),
     h('div', { class: 'diagrams' }, [...card.term].map(strokeDiagram)),
     wordLine(card));
   main.querySelector('.actions').replaceChildren(
