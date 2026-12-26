@@ -4,10 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Kana</title>
-  <meta name="description" content="Flash cards for studying hiragana and katakana. Works offline.">
+  <title>Kana: free hiragana and katakana flash cards</title>
+  <meta name="description" content="Learn to read hiragana and katakana with free flash cards. Hear each sound, see the stroke order and track your progress. Works offline, with no account.">
+  <link rel="canonical" href="https://devgutt.github.io/kana/">
+  <!-- The preview shown when someone shares the link. These addresses must be complete. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kana">
+  <meta property="og:title" content="Kana: free hiragana and katakana flash cards">
+  <meta property="og:description" content="Learn to read hiragana and katakana with free flash cards. Hear each sound, see the stroke order and track your progress. Works offline, with no account.">
+  <meta property="og:url" content="https://devgutt.github.io/kana/">
+  <meta property="og:image" content="https://devgutt.github.io/kana/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The kana あ and ア above the words: Kana, hiragana and katakana flash cards">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Kana",
+    "url": "https://devgutt.github.io/kana/",
+    "description": "Learn to read hiragana and katakana with free flash cards. Hear each sound, see the stroke order and track your progress. Works offline, with no account.",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript",
+    "inLanguage": "en",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <!-- The name under the Home Screen icon. -->
+  <meta name="apple-mobile-web-app-title" content="Kana">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23257de0'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white'>あ</text></svg>">
   <script>
     // Runs before the first paint, so the page never flashes the wrong theme.
@@ -28,6 +62,12 @@
       <button type="button" id="theme" class="quiet"></button>
     </nav>
   </header>
-  <main id="main"></main>
+  <main id="main">
+    <noscript>
+      <h1>Hiragana and katakana flash cards</h1>
+      <p>Learn to read the 46 basic kana, the ones with marks (dakuten and handakuten) and the
+        combinations (yōon). Kana needs JavaScript to run: turn it on, then reload the page.</p>
+    </noscript>
+  </main>
 </body>
 </html>

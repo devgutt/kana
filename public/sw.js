@@ -1,7 +1,8 @@
 // Service worker: keeps a copy of the whole app, so it works with no connection.
 // A new file in public/ must be added to these lists. The tests check that.
 const FILES = [
-  './', 'index.html', 'style.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'strokes.json',
+  './', 'index.html', 'style.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+  'apple-touch-icon.png', 'social.png', 'strokes.json',
   'app.js', 'chart.js', 'dom.js', 'history.js', 'kana.js', 'session.js', 'speech.js', 'theme.js',
   'audio/TERMS.txt',
 ];
