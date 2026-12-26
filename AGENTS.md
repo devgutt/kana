@@ -32,6 +32,7 @@ as `http://kana.localhost:3002`.
 | File | What it does |
 |---|---|
 | `public/kana.js` | The card list and the six decks. Katakana is derived from hiragana |
+| `public/words.js` | The example word on the back of each card, its romaji and meaning |
 | `public/session.js` | Card order and scoring, with no page code |
 | `public/history.js` | Saving, export and import of finished sessions, with no page code |
 | `public/app.js` | Start, study, results, history and about screens |
@@ -42,7 +43,9 @@ as `http://kana.localhost:3002`.
 | `.github/workflows/deploy.yml` | Tests and publishes |
 
 If the card list changes, run `npm run build:strokes` (needs internet) and
-`npm run build:audio` (needs the VOICEVOX engine: see `scripts/build-audio.mjs`).
+`npm run build:audio` (needs the VOICEVOX engine and ffmpeg: see `scripts/build-audio.mjs`).
+If only the words change, add `-- --words`, and `--only nezumi,ringo` for some of them. A renamed
+word leaves its old recording behind: delete it, and update the list in `public/sw.js`.
 
 ## Easy to break
 

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import http from 'node:http';
+import { join, relative } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { createApp } from '../server.js';
 
 const PUBLIC = new URL('../public/', import.meta.url);
@@ -21,16 +23,16 @@ test('serves the app and nothing outside public', async (t) => {
 
 test('the offline copy has every file in public', async () => {
   const code = await readFile(new URL('sw.js', PUBLIC), 'utf8');
-  const { FILES, SOUNDS } = new Function('self', `${code}; return { FILES, SOUNDS };`)({ addEventListener() {} });
+  const { FILES, SOUNDS, WORDS } = new Function('self', `${code}; return { FILES, SOUNDS, WORDS };`)({ addEventListener() {} });
   const onDisk = (await readdir(PUBLIC, { recursive: true, withFileTypes: true }))
     .filter((f) => f.isFile() && f.name !== '.DS_Store')
-    .map((f) => (f.parentPath.replace(/\/$/, '').endsWith('/audio') ? `audio/${f.name}` : f.name));
-  assert.deepEqual([...FILES, ...SOUNDS].sort(), ['./', ...onDisk.filter((f) => f !== 'sw.js')].sort());
+    .map((f) => relative(fileURLToPath(PUBLIC), join(f.parentPath, f.name)));
+  assert.deepEqual([...FILES, ...SOUNDS, ...WORDS].sort(), ['./', ...onDisk.filter((f) => f !== 'sw.js')].sort());
   assert.equal(code.match(/const VERSION = 'dev';/g)?.length, 1); // publishing replaces this line
 });
 
 test('nothing uses an absolute path, because the site lives in a subfolder', async () => {
-  for (const f of ['index.html', 'app.js', 'speech.js', 'manifest.webmanifest', 'sw.js']) {
+  for (const f of ['index.html', 'app.js', 'speech.js', 'words.js', 'manifest.webmanifest', 'sw.js']) {
     assert.doesNotMatch(await readFile(new URL(f, PUBLIC), 'utf8'), /(?:href|src|start_url|scope|fetch|register)"?\s*[=:(]\s*["'`]\//, f);
   }
 });

@@ -1,4 +1,5 @@
 import { DECKS, SCRIPTS, deckNames, upgradeDecks } from './kana.js';
+import { wordFor } from './words.js';
 import { exportHistory, importHistory, listSessions, saveSession } from './history.js';
 import { cardById, createSession, currentCard, isFinished, percent, results } from './session.js';
 import { h, s } from './dom.js';
@@ -47,8 +48,11 @@ function setSession(next) {
 
 // ---------- Shared pieces
 
-function play(card) {
-  speak(card.audio).catch((err) => {
+const kanaSound = (card) => `audio/${card.audio}.wav`;
+const wordSound = (word) => `audio/words/${word.audio}.mp3`;
+
+function play(file) {
+  speak(file).catch((err) => {
     console.error(err);
     const section = main.querySelector('.card');
     if (section && !section.querySelector('.sound-error')) {
@@ -57,16 +61,26 @@ function play(card) {
   });
 }
 
-const playButton = (card, big) =>
+const playButton = (file, { style = '', text, label } = {}) =>
   h('button', {
-    type: 'button', class: big ? 'play play-big' : 'play', onclick: () => play(card),
+    type: 'button', class: `play ${style}`, 'aria-label': label, onclick: () => play(file),
     // Keep focus where it was, so Space still flips the card after a mouse click here.
     onmousedown: (e) => e.preventDefault(),
   },
     s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' },
       s('path', { d: 'M4 9v6h4l5 4V5L8 9H4z', fill: 'currentColor' }),
       s('path', { d: 'M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' })),
-    big ? 'Play again' : 'Play');
+    text);
+
+/** The word with its kana in blue, for example ね in ねずみ. */
+function wordLine(card) {
+  const word = wordFor(card);
+  const [before, after] = word.word.split(card.term);
+  return h('div', { class: 'word' },
+    h('span', { class: 'kana', lang: 'ja' }, before, h('b', null, card.term), after),
+    h('span', null, h('span', { class: 'word-romaji' }, word.romaji), `\u00a0· ${word.meaning}`),
+    playButton(wordSound(word), { label: `Play ${word.romaji}` }));
+}
 
 const strokeDiagram = (char) =>
   s('svg', { class: 'strokes', viewBox: '0 0 109 109', role: 'img', 'aria-label': `Stroke order for ${char}, ${strokes[char].length} strokes` },
@@ -165,11 +179,11 @@ function renderCard() {
     h('section', { class: 'card', 'aria-label': 'Card', tabindex: -1 },
       h('p', { class: 'deck-name' }, SCRIPTS[card.script]),
       byEar
-        ? [playButton(card, true), card.hint && h('p', { class: 'hint' }, card.hint)]
+        ? [playButton(kanaSound(card), { style: 'play-big', text: 'Play again' }), card.hint && h('p', { class: 'hint' }, card.hint)]
         : h('p', { class: 'term kana', lang: 'ja' }, card.term)),
     h('div', { class: 'actions' }, flipButton));
   flipButton.focus();
-  if (byEar) play(card);
+  if (byEar) play(kanaSound(card));
 }
 
 function flip() {
@@ -181,14 +195,15 @@ function flip() {
     h('p', { class: 'deck-name' }, SCRIPTS[card.script]),
     h('div', { class: 'answer' },
       h('p', { class: 'term kana', lang: 'ja' }, card.term),
-      h('div', null, h('p', { class: 'romaji' }, card.romaji), playButton(card))),
-    h('div', { class: 'diagrams' }, [...card.term].map(strokeDiagram)));
+      h('div', null, h('p', { class: 'romaji' }, card.romaji), playButton(kanaSound(card), { text: 'Play' }))),
+    h('div', { class: 'diagrams' }, [...card.term].map(strokeDiagram)),
+    wordLine(card));
   main.querySelector('.actions').replaceChildren(
     h('button', { type: 'button', onclick: () => grade(false) }, h('kbd', null, '←'), ' Missed it'),
     h('button', { type: 'button', onclick: () => grade(true) }, 'Got it ', h('kbd', null, '→')));
   // Not on a grade button: a second press of Space must not grade the card.
   section.focus();
-  play(card);
+  play(kanaSound(card));
 }
 
 function grade(correct) {
@@ -216,7 +231,7 @@ document.addEventListener('keydown', (e) => {
     grade(false);
   } else if (e.key.toLowerCase() === 'p' && (flipped || session.front === 'pronunciation')) {
     // On a term-first card the sound would give the answer away.
-    play(currentCard(session));
+    play(kanaSound(currentCard(session)));
   }
 });
 

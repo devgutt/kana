@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { test } from 'node:test';
 import { DECKS, deckNames, upgradeDecks } from '../public/kana.js';
+import { WORDS, toRomaji, wordFor } from '../public/words.js';
 import { createSession, currentCard, isFinished, percent, results } from '../public/session.js';
 
 const { strokes } = JSON.parse(await readFile(new URL('../public/strokes.json', import.meta.url)));
@@ -47,6 +48,31 @@ test('every card has an audible recording', async () => {
   }
   const shared = cardsOf('hiragana').filter((c, _, all) => all.some((o) => o !== c && o.audio === c.audio));
   assert.deepEqual(shared.map((c) => c.term).sort(), [...'じぢずづ'].sort());
+});
+
+test('every card has a word that shows its kana once, with a recording', async () => {
+  const cards = Object.values(DECKS).flatMap((d) => d.cards);
+  assert.equal(WORDS.size, cards.length);
+  const readings = new Map();
+  for (const c of cards) {
+    const { word, meaning, audio, speech } = wordFor(c);
+    assert.equal(word.split(c.term).length, 2, `${word} must have ${c.term} once`);
+    assert.doesNotMatch(word.split(c.term)[1], /^[ゃゅょャュョ]/, `${word} has a combination, not ${c.term}`);
+    assert.ok(meaning, word);
+    assert.equal(readings.get(audio) ?? speech, speech, `${audio}.mp3 is used for two words`);
+    readings.set(audio, speech);
+    assert.ok((await stat(new URL(`../public/audio/words/${audio}.mp3`, import.meta.url))).size > 3000, word);
+  }
+  for (const script of ['hiragana', 'katakana']) {
+    assert.equal(new Set(cardsOf(script).map((c) => wordFor(c).word)).size, 104);
+  }
+});
+
+test('words are spelled in romaji kana by kana', () => {
+  for (const [word, romaji] of [['がっき', 'gakki'], ['そうじ', 'souji'], ['ケーキ', 'keeki'], ['デビュー', 'debyuu'],
+    ['ピョンヤン', 'pyon\'yan'], ['て を ふる', 'te wo furu'], ['ろっぴゃく', 'roppyaku']]) {
+    assert.equal(toRomaji(word), romaji);
+  }
 });
 
 test('sequential puts hiragana first; random keeps every card', () => {

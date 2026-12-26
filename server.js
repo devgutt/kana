@@ -14,6 +14,7 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
   '.png': 'image/png',
   '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
 };
 
 export const createApp = () => createServer(async (req, res) => {

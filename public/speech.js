@@ -10,16 +10,16 @@ export function unlockAudio() {
   return context.resume();
 }
 
-function load(name) {
-  if (!buffers.has(name)) {
-    const loading = fetch(`audio/${name}.wav`).then(async (res) => {
-      if (!res.ok) throw new Error(`audio/${name}.wav: HTTP ${res.status}`);
+function load(file) {
+  if (!buffers.has(file)) {
+    const loading = fetch(file).then(async (res) => {
+      if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
       return context.decodeAudioData(await res.arrayBuffer());
     });
-    loading.catch(() => buffers.delete(name)); // allow another try
-    buffers.set(name, loading);
+    loading.catch(() => buffers.delete(file)); // allow another try
+    buffers.set(file, loading);
   }
-  return buffers.get(name);
+  return buffers.get(file);
 }
 
 export function stopSpeaking() {
@@ -28,11 +28,11 @@ export function stopSpeaking() {
   playing = null;
 }
 
-export async function speak(name) {
+export async function speak(file) {
   stopSpeaking();
   const request = latest;
   const unlocked = unlockAudio();
-  const buffer = await load(name);
+  const buffer = await load(file);
   await unlocked;
   if (request !== latest) return; // a newer sound, or a stop, came in meanwhile
   playing = context.createBufferSource();

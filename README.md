@@ -13,11 +13,14 @@ Each script has three decks, and a session can use any mix of them:
 | Marks (dakuten and handakuten) | が ざ ぱ | 25 |
 | Combinations (yōon) | きゃ しゅ | 33 |
 
+The back of each card shows the stroke order and a common word that uses the kana, with its
+meaning and a recording.
+
 Shortcuts while studying: Space shows the answer, → got it, ← missed it, P plays the sound.
 
 ## Use it offline
 
-The first visit saves the whole app in the browser (about 4 MB). After that it works with
+The first visit saves the whole app in the browser (about 5 MB). After that it works with
 no connection.
 
 - **iPhone or iPad:** in Safari, choose Share, then Add to Home Screen. Do this before you
