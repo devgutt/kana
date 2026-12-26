@@ -1,9 +1,9 @@
-Voice: VOICEVOX:九州そら (Kyushu Sora)
+Voice: VOICEVOX:玄野武宏 (Kurono Takehiro)
 
 These recordings were made with VOICEVOX. They are not under an open license.
 
 If you use or share them, you must:
-1. Credit "VOICEVOX:九州そら".
-2. Follow the terms of the character: https://zunko.jp/con_ongen_kiyaku.html
+1. Credit "VOICEVOX:玄野武宏".
+2. Follow the terms of the character: https://www.virvoxproject.com/voicevox%E3%81%AE%E5%88%A9%E7%94%A8%E8%A6%8F%E7%B4%84
 3. Follow the VOICEVOX terms: https://voicevox.hiroshiba.jp/term/
 4. Require the same of anyone you pass them on to.

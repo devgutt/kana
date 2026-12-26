@@ -60,6 +60,6 @@ more detail for anyone, or any coding agent, changing the code.
   [KanjiVG](https://kanjivg.tagaini.net), © Ulrich Apel, and is licensed under
   [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Changes: reduced to
   stroke paths and number positions. `npm run build:strokes` regenerates it.
-- **Voice:** VOICEVOX:九州そら (Kyushu Sora), made with [VOICEVOX](https://voicevox.hiroshiba.jp/). The
+- **Voice:** VOICEVOX:玄野武宏 (Kurono Takehiro), made with [VOICEVOX](https://voicevox.hiroshiba.jp/). The
   recordings in `public/audio` are not under an open license. To reuse them, follow
   [their terms](public/audio/TERMS.txt). `npm run build:audio` regenerates them.

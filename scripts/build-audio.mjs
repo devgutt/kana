@@ -9,7 +9,7 @@ import { DECKS } from '../public/kana.js';
 const ENGINE = process.env.VOICEVOX_URL || 'http://127.0.0.1:50021';
 // Changing the voice also changes the credit: public/app.js, README.md and audio/TERMS.txt.
 const { values: options } = parseArgs({ options: {
-  voice: { type: 'string', default: '九州そら' },
+  voice: { type: 'string', default: '玄野武宏' },
   out: { type: 'string', default: fileURLToPath(new URL('../public/audio/', import.meta.url)) },
   only: { type: 'string' }, // for samples: --only a,shi,kya
 } });
@@ -53,8 +53,10 @@ if (speaker === undefined) throw new Error(`No voice called ${options.voice}`);
 
 async function build([name, kana]) {
   const query = await (await call('/audio_query', { text: kana, speaker }, null)).json();
+  // This voice makes a single ン too short to hear. Two last about as long as a normal one.
+  const spoken = kana === 'ン' ? 'ンン' : kana;
   // Spelled out as sounds, so it isn't read as a word. The ' marks the accent.
-  query.accent_phrases = await (await call('/accent_phrases', { text: `${kana}'`, is_kana: true, speaker }, null)).json();
+  query.accent_phrases = await (await call('/accent_phrases', { text: `${spoken}'`, is_kana: true, speaker }, null)).json();
   query.speedScale = 0.8;
   query.outputSamplingRate = RATE;
   query.outputStereo = false;

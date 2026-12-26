@@ -380,7 +380,7 @@ function renderAbout() {
     // The licenses require these credits: see AGENTS.md.
     h('p', null, 'Stroke diagrams adapted from ', link('https://kanjivg.tagaini.net', 'KanjiVG'), ', © Ulrich Apel, ',
       link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0'), '. Reduced to stroke paths and number positions.'),
-    h('p', null, 'Voice: ', link('https://voicevox.hiroshiba.jp/', 'VOICEVOX'), ':', h('span', { lang: 'ja' }, '九州そら'),
+    h('p', null, 'Voice: ', link('https://voicevox.hiroshiba.jp/', 'VOICEVOX'), ':', h('span', { lang: 'ja' }, '玄野武宏'),
       '. The recordings are not under an open license: see ',
       // A new window, because the Home Screen app has no back button.
       h('a', { href: 'audio/TERMS.txt', target: '_blank' }, 'their terms'), '.')));
