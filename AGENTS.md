@@ -21,9 +21,11 @@ as `http://kana.localhost:3002`.
 - It exists only in each person's browser, in `localStorage` under `kana.history`. Nobody
   can restore it, so a mistake here can't be undone.
 - Old history and exported files must always stay readable. If the format has to change,
-  raise `version` in `public/history.js` and convert the old one.
+  raise `version` in `public/history.js` and convert the old one. Version 1 had no `study`
+  (`kana` or `words`): its sessions are all `kana`.
 - Card ids such as `hiragana:あ` and deck ids such as `hiragana-basic` are saved in it.
-  Don't change them. Keep `upgradeDecks`: older sessions may use `hiragana` or `katakana`.
+  Don't change them. A words session saves the id of each word's kana. Keep `upgradeDecks`:
+  older sessions may use `hiragana` or `katakana`.
 - Only Clear history on the History page deletes it, after a warning.
 - Unreadable history must raise an error, never be replaced with an empty one.
 - The app sends nothing anywhere. Don't add analytics, web fonts or other outside requests.
@@ -33,7 +35,7 @@ as `http://kana.localhost:3002`.
 | File | What it does |
 |---|---|
 | `public/kana.js` | The card list and the six decks. Katakana is derived from hiragana |
-| `public/words.js` | The example word on the back of each card, its romaji and meaning |
+| `public/words.js` | Each kana's example word, its romaji and meaning: on the back of kana cards, and the card itself in a words session |
 | `public/session.js` | Card order and scoring, with no page code |
 | `public/history.js` | Saving, export and import of finished sessions, with no page code |
 | `public/app.js` | Start, study, results, history and about screens |
@@ -57,7 +59,7 @@ word leaves its old recording behind: delete it, and update the list in `public/
   `kana-` prefixes, and never clear all of `localStorage` or all caches.
 - Space flips the card. Buttons that stay on screen while studying must not take focus on
   a mouse click, or Space will press them instead. See `playButton` in `public/app.js`.
-- With the term on the front, no sound may play before the flip: it gives away the answer.
+- With the term on the front, kana or word, no sound may play before the flip: it gives away the answer.
 - Audio is recorded on purpose. The browser's own speech was silent on the owner's machine.
 - Keep the KanjiVG and VOICEVOX credits on the About page and in the README: their terms
   require them.

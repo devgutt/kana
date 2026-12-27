@@ -9,6 +9,7 @@ import { progressChart } from './chart.js';
 const main = document.getElementById('main');
 const SESSION_KEY = 'kana.session';
 const OPTIONS_KEY = 'kana.options';
+const STUDY_NAMES = { kana: 'Kana', words: 'Words' };
 const ORDER_NAMES = { sequential: 'Sequential', random: 'Random' };
 const FRONT_NAMES = { term: 'Term', pronunciation: 'Pronunciation' };
 
@@ -36,7 +37,8 @@ function store(key, value) {
 function loadSession() {
   const saved = load(SESSION_KEY);
   const usable = saved?.cardIds?.length && Array.isArray(saved.answers) && Array.isArray(saved.decks) && saved.cardIds.every(cardById);
-  return usable ? { ...saved, decks: upgradeDecks(saved.decks) } : null;
+  // Sessions from before there was a choice have no `study`.
+  return usable ? { study: 'kana', ...saved, decks: upgradeDecks(saved.decks) } : null;
 }
 let session = loadSession();
 
@@ -47,6 +49,9 @@ function setSession(next) {
 }
 
 // ---------- Shared pieces
+
+/** "Hiragana Basic", or "Words: Hiragana Basic". */
+const sessionName = (x) => (x.study === 'words' ? 'Words: ' : '') + deckNames(x.decks);
 
 /** Asks in a popup on the page. Resolves to true only if the person presses the confirm button. */
 function ask({ title, text, confirm }) {
@@ -73,6 +78,9 @@ function ask({ title, text, confirm }) {
 
 const kanaSound = (card) => `audio/${card.audio}.wav`;
 const wordSound = (word) => `audio/words/${word.audio}.mp3`;
+const studyingWords = () => session.study === 'words';
+/** The sound of what the card in the session in progress asks for. */
+const cardSound = (card) => (studyingWords() ? wordSound(wordFor(card)) : kanaSound(card));
 
 function play(file) {
   speak(file).catch((err) => {
@@ -105,6 +113,10 @@ function wordLine(card) {
     playButton(wordSound(word), { style: 'play-icon', label: `Play ${word.romaji}` }));
 }
 
+/** A word as large as fits on one line of the card. */
+const bigWord = ({ word }) =>
+  h('p', { class: 'term whole-word kana', lang: 'ja', style: `--chars: ${[...word].length}` }, word);
+
 const strokeDiagram = (char) =>
   s('svg', { class: 'strokes', viewBox: '0 0 109 109', role: 'img', 'aria-label': `Stroke order for ${char}, ${strokes[char].length} strokes` },
     s('path', { class: 'guide', d: 'M54.5 0V109M0 54.5H109' }),
@@ -128,18 +140,19 @@ function needsInstallNote() {
 }
 
 function renderStart() {
-  const last = load(OPTIONS_KEY) ?? { decks: ['hiragana-basic'], order: 'random', front: 'term' };
+  const last = { study: 'kana', decks: ['hiragana-basic'], order: 'random', front: 'term', ...load(OPTIONS_KEY) };
   const lastDecks = upgradeDecks(last.decks);
   const start = h('button', { type: 'submit', class: 'primary' });
 
   const read = () => {
     const data = new FormData(form);
-    return { decks: data.getAll('deck'), order: data.get('order'), front: data.get('front') };
+    return { study: data.get('study'), decks: data.getAll('deck'), order: data.get('order'), front: data.get('front') };
   };
   const update = () => {
-    const count = read().decks.reduce((n, d) => n + DECKS[d].cards.length, 0);
+    const { study, decks } = read();
+    const count = decks.reduce((n, d) => n + DECKS[d].cards.length, 0);
     start.disabled = !count;
-    start.textContent = count ? `Study ${count} cards` : 'Choose at least one deck';
+    start.textContent = count ? `Study ${count} ${study === 'words' ? 'words' : 'cards'}` : 'Choose at least one deck';
   };
 
   const form = h('form', {
@@ -161,6 +174,8 @@ function renderStart() {
       location.hash = 'study';
     },
   },
+    h('fieldset', null, h('legend', null, 'What to study'),
+      h('div', { class: 'choices' }, Object.entries(STUDY_NAMES).map(([v, label]) => radio('study', v, label, last.study === v)))),
     h('div', { class: 'scripts' }, Object.entries(SCRIPTS).map(([script, name]) =>
       h('fieldset', null, h('legend', null, name),
         h('div', { class: 'decks' }, Object.entries(DECKS).filter(([, deck]) => deck.script === script).map(([id, deck]) =>
@@ -178,7 +193,7 @@ function renderStart() {
     h('h1', null, 'Study session'),
     session && h('div', { class: 'resume' },
       h('span', null, h('b', null, isFinished(session) ? 'Finished session not saved yet' : 'Session in progress'),
-        h('small', null, `${deckNames(session.decks)}, ${session.answers.length} of ${session.cardIds.length} answered`)),
+        h('small', null, `${sessionName(session)}, ${session.answers.length} of ${session.cardIds.length} answered`)),
       h('a', { class: 'button', href: '#study' }, isFinished(session) ? 'Open' : 'Continue')) || '',
     form,
     needsInstallNote()
@@ -208,11 +223,31 @@ function renderCard() {
     h('section', { class: 'card', 'aria-label': 'Card', tabindex: -1 },
       h('p', { class: 'deck-name' }, SCRIPTS[card.script]),
       byEar
-        ? [playButton(kanaSound(card), { style: 'play-big', text: 'Play again' }), card.hint && h('p', { class: 'hint' }, card.hint)]
-        : h('p', { class: 'term kana', lang: 'ja' }, card.term)),
+        ? [playButton(cardSound(card), { style: 'play-big', text: 'Play again' }), !studyingWords() && card.hint && h('p', { class: 'hint' }, card.hint)]
+        : studyingWords() ? bigWord(wordFor(card)) : h('p', { class: 'term kana', lang: 'ja' }, card.term)),
     h('div', { class: 'actions' }, flipButton));
   flipButton.focus();
-  if (byEar) play(kanaSound(card));
+  if (byEar) play(cardSound(card));
+}
+
+const kanaAnswer = (card) => [
+  h('div', { class: 'answer' },
+    h('p', { class: 'term kana', lang: 'ja' }, card.term),
+    h('p', { class: 'romaji' }, card.romaji),
+    playButton(kanaSound(card), { style: 'play-icon', label: `Play ${card.romaji}` })),
+  h('div', { class: 'diagrams' }, [...card.term].map(strokeDiagram)),
+  wordLine(card),
+];
+
+function wordAnswer(card) {
+  const word = wordFor(card);
+  return [
+    bigWord(word),
+    h('div', { class: 'word-answer' },
+      h('p', { class: 'romaji' }, word.romaji),
+      playButton(wordSound(word), { style: 'play-icon', label: `Play ${word.romaji}` })),
+    h('p', { class: 'meaning' }, word.meaning),
+  ];
 }
 
 function flip() {
@@ -222,18 +257,13 @@ function flip() {
   const section = main.querySelector('.card');
   section.replaceChildren(
     h('p', { class: 'deck-name' }, SCRIPTS[card.script]),
-    h('div', { class: 'answer' },
-      h('p', { class: 'term kana', lang: 'ja' }, card.term),
-      h('p', { class: 'romaji' }, card.romaji),
-      playButton(kanaSound(card), { style: 'play-icon', label: `Play ${card.romaji}` })),
-    h('div', { class: 'diagrams' }, [...card.term].map(strokeDiagram)),
-    wordLine(card));
+    ...(studyingWords() ? wordAnswer(card) : kanaAnswer(card)));
   main.querySelector('.actions').replaceChildren(
     h('button', { type: 'button', onclick: () => grade(false) }, h('kbd', null, '←'), ' Missed it'),
     h('button', { type: 'button', onclick: () => grade(true) }, 'Got it ', h('kbd', null, '→')));
   // Not on a grade button: a second press of Space must not grade the card.
   section.focus();
-  play(kanaSound(card));
+  play(cardSound(card));
 }
 
 function grade(correct) {
@@ -265,7 +295,7 @@ document.addEventListener('keydown', (e) => {
     grade(false);
   } else if (e.key.toLowerCase() === 'p' && (flipped || session.front === 'pronunciation')) {
     // On a term-first card the sound would give the answer away.
-    play(kanaSound(currentCard(session)));
+    play(cardSound(currentCard(session)));
   }
 });
 
@@ -295,11 +325,16 @@ function renderResults() {
   main.replaceChildren(
     h('h1', { tabindex: -1 }, 'Session complete'),
     h('p', { class: 'score' }, `${percent(correct, total)}%`),
-    h('p', { class: 'score-detail' }, `${correct} of ${total} right. ${deckNames(finished.decks)}, ${ORDER_NAMES[finished.order].toLowerCase()} order, ${FRONT_NAMES[finished.front].toLowerCase()} on the front.`),
+    h('p', { class: 'score-detail' }, `${correct} of ${total} right. ${sessionName(finished)}, ${ORDER_NAMES[finished.order].toLowerCase()} order, ${FRONT_NAMES[finished.front].toLowerCase()} on the front.`),
     status,
     missed.length ? h('h2', null, `Missed (${missed.length})`) : '',
-    h('ul', { class: 'missed' }, missed.map((c) =>
-      h('li', null, h('span', { class: 'kana', lang: 'ja' }, c.term), h('small', null, c.romaji)))),
+    h('ul', { class: 'missed' }, missed.map((c) => {
+      const word = finished.study === 'words' && wordFor(c);
+      return h('li', null,
+        h('span', { class: 'kana', lang: 'ja' }, word ? word.word : c.term),
+        h('small', null, word ? word.romaji : c.romaji),
+        word && h('small', null, word.meaning));
+    })),
     h('div', { class: 'actions' },
       h('a', { class: 'button primary', href: '#' }, 'New session'),
       h('a', { class: 'button', href: '#history' }, 'See history')));
@@ -316,6 +351,8 @@ const FILTERS = {
   katakana: ['Katakana', only('katakana')],
   both: ['Both scripts', (x) => !only('hiragana')(x) && !only('katakana')(x)],
 };
+
+const STUDY_FILTERS = { all: 'Kana and words', ...STUDY_NAMES };
 
 async function exportToFile() {
   const name = `kana-history-${new Date().toLocaleDateString('sv')}.json`; // sv gives 2026-01-31
@@ -410,29 +447,33 @@ function renderHistory(message) {
   const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   const when = (x) => dateFmt.format(new Date(x.finishedAt));
   const content = h('div');
-  const show = (key) => {
-    const shown = sessions.filter(FILTERS[key][1]);
-    if (!shown.length) return content.replaceChildren(h('p', null, 'No sessions with these decks yet.'));
+  const chosen = { decks: 'all', study: 'all' };
+  const show = () => {
+    const shown = sessions.filter((x) => FILTERS[chosen.decks][1](x) && ['all', x.study].includes(chosen.study));
+    if (!shown.length) return content.replaceChildren(h('p', null, 'No sessions of this kind yet.'));
     content.replaceChildren(
       h('h2', null, 'Success rate'),
-      progressChart(shown, (x) => `${when(x)}, ${deckNames(x.decks)}, ${FRONT_NAMES[x.front].toLowerCase()} first`),
+      progressChart(shown, (x) => `${when(x)}, ${sessionName(x)}, ${FRONT_NAMES[x.front].toLowerCase()} first`),
       h('h2', null, 'Sessions'),
       h('div', { class: 'table-wrap' }, h('table', null,
         h('thead', null, h('tr', null, ['Date', 'Decks', 'Order', 'Front', 'Right', 'Rate'].map((t, i) =>
           h('th', { scope: 'col', class: i > 3 && 'num' }, t)))),
         h('tbody', null, shown.toReversed().map((x) => h('tr', null,
-          h('td', null, when(x)), h('td', null, deckNames(x.decks)),
+          h('td', null, when(x)), h('td', null, sessionName(x)),
           h('td', null, ORDER_NAMES[x.order]), h('td', null, FRONT_NAMES[x.front]),
           h('td', { class: 'num' }, `${x.correct} / ${x.total}`),
           h('td', { class: 'num' }, `${percent(x.correct, x.total)}%`)))))));
   };
   main.append(
-    h('div', { class: 'choices', role: 'group', 'aria-label': 'Decks', onchange: (e) => show(e.target.value) },
-      Object.entries(FILTERS).map(([key, [label]]) => radio('filter', key, label, key === 'all'))),
+    h('div', { class: 'filters', onchange: (e) => { chosen[e.target.name] = e.target.value; show(); } },
+      h('div', { class: 'choices', role: 'group', 'aria-label': 'Decks' },
+        Object.entries(FILTERS).map(([key, [label]]) => radio('decks', key, label, key === 'all'))),
+      h('div', { class: 'choices', role: 'group', 'aria-label': 'Kana or words' },
+        Object.entries(STUDY_FILTERS).map(([key, label]) => radio('study', key, label, key === 'all')))),
     content,
     backup(false, message),
     clearSection(sessions.length));
-  show('all');
+  show();
 }
 
 // ---------- About
@@ -441,7 +482,7 @@ function renderAbout() {
   const link = (href, text) => h('a', { href }, text);
   main.replaceChildren(h('div', { class: 'about' },
     h('h1', null, 'About Kana'),
-    h('p', null, 'Flash cards for learning to read hiragana and katakana. See a character or hear its sound, say your answer, then check it and mark whether you got it right.'),
+    h('p', null, 'Flash cards for learning to read hiragana and katakana. Study single kana or whole words: see one or hear its sound, say your answer, then check it and mark whether you got it right.'),
     h('h2', null, 'Works offline'),
     h('p', null, 'After your first visit, the whole app is saved on your device and works with no connection.'),
     h('h2', null, 'Your data stays with you'),

@@ -13,13 +13,15 @@ export function shuffle(items, random = Math.random) {
   return out;
 }
 
-export function createSession({ decks, order, front }) {
+/** `study` is 'kana' or 'words': the same cards, showing each kana or its example word. */
+export function createSession({ study = 'kana', decks, order, front }) {
   // Follow DECKS order, so hiragana comes before katakana, and basic before the rest.
   const chosen = Object.keys(DECKS).filter((d) => decks.includes(d));
   const ids = chosen.flatMap((d) => DECKS[d].cards.map((c) => c.id));
   return {
     // Lets the history ignore a repeated save of the same session.
     id: crypto.randomUUID(),
+    study,
     decks: chosen,
     order,
     front,

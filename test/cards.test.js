@@ -89,6 +89,15 @@ test('a session has only the cards of the chosen decks', () => {
   assert.deepEqual([s.cardIds.length, s.cardIds[0], s.cardIds[25]], [71, 'hiragana:が', 'katakana:ア']);
 });
 
+test('a words session has the cards of its decks, one word each', () => {
+  const options = { decks: ['hiragana-dakuten'], order: 'sequential', front: 'term' };
+  const words = createSession({ ...options, study: 'words' });
+  assert.equal(words.study, 'words');
+  assert.deepEqual(words.cardIds, createSession(options).cardIds);
+  assert.equal(wordFor(currentCard(words)).word, 'がっき');
+  assert.equal(createSession(options).study, 'kana');
+});
+
 test('old deck names still work, and deck names stay short', () => {
   assert.deepEqual(upgradeDecks(['hiragana', 'katakana']), [...HIRAGANA, ...KATAKANA]);
   assert.deepEqual(upgradeDecks(['hiragana-basic']), ['hiragana-basic']);

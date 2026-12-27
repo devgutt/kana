@@ -13,7 +13,10 @@ Each script has three decks, and a session can use any mix of them:
 | Marks (dakuten and handakuten) | が ざ ぱ | 25 |
 | Combinations (yōon) | きゃ しゅ | 33 |
 
-The back of each card shows the stroke order and a common word that uses the kana, with its
+A session can study **kana** or **words**. With words, each card is a common word that uses
+the deck's kana, such as ねずみ for ね, and its back shows the romaji and meaning.
+
+The back of each kana card shows the stroke order and a common word that uses the kana, with its
 meaning and a recording.
 
 Shortcuts while studying: Space shows the answer, → got it, ← missed it, P plays the sound.

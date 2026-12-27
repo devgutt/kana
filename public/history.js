@@ -5,15 +5,18 @@ import { results } from './session.js';
 
 const KEY = 'kana.history';
 const FORMAT = 'kana-history';
+const VERSION = 2; // version 1 had only kana sessions, with no `study`
 
 const isDate = (text) => typeof text === 'string' && !Number.isNaN(Date.parse(text));
 
 /** Returns a clean copy of a saved session, or null if it isn't a valid one. */
-function readSession(x) {
+function readSession(x, version = VERSION) {
   if (!x || typeof x !== 'object') return null;
   const { id, finishedAt, order, front, missed } = x;
   if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id) || !isDate(finishedAt)) return null;
   if (!['sequential', 'random'].includes(order) || !['term', 'pronunciation'].includes(front)) return null;
+  const study = version === 1 ? 'kana' : x.study;
+  if (!['kana', 'words'].includes(study)) return null;
   if (!Array.isArray(x.decks) || !Array.isArray(missed)) return null;
 
   const decks = upgradeDecks(x.decks);
@@ -23,22 +26,22 @@ function readSession(x) {
   // delete() is false for a card that isn't in these decks, or is listed twice.
   if (!missed.every((cardId) => cards.delete(cardId))) return null;
   return {
-    id, finishedAt: new Date(finishedAt).toISOString(), decks, order, front,
+    id, finishedAt: new Date(finishedAt).toISOString(), study, decks, order, front,
     total, correct: total - missed.length, missed: [...missed],
   };
 }
 
 function readAll(text) {
   const data = JSON.parse(text);
-  if (data?.format !== FORMAT || data.version !== 1 || !Array.isArray(data.sessions)) {
+  if (data?.format !== FORMAT || ![1, VERSION].includes(data.version) || !Array.isArray(data.sessions)) {
     throw new Error('Not a Kana history file');
   }
-  const sessions = data.sessions.map(readSession);
+  const sessions = data.sessions.map((x) => readSession(x, data.version));
   if (sessions.includes(null)) throw new Error('The history has a damaged session');
   return sessions;
 }
 
-const write = (sessions) => JSON.stringify({ format: FORMAT, version: 1, sessions });
+const write = (sessions) => JSON.stringify({ format: FORMAT, version: VERSION, sessions });
 
 /** Oldest first. Throws if the saved data can't be read, so it is never overwritten. */
 export function listSessions(storage) {
@@ -65,9 +68,9 @@ function add(storage, incoming) {
 
 /** Saves a finished session. Returns false if it was already saved. Throws if storage is full. */
 export function saveSession(storage, session, finishedAt = new Date()) {
-  const { id, decks, order, front } = session;
+  const { id, study, decks, order, front } = session;
   const missed = results(session).missed.map((c) => c.id);
-  const clean = readSession({ id, finishedAt: finishedAt.toISOString(), decks, order, front, missed });
+  const clean = readSession({ id, finishedAt: finishedAt.toISOString(), study, decks, order, front, missed });
   if (!clean) throw new Error('Invalid session');
   return add(storage, [clean]) === 1;
 }

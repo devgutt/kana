@@ -7,8 +7,8 @@ function fakeStorage() {
   const data = new Map();
   return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k) };
 }
-function finished(decks = ['hiragana-basic'], missed = [1, 5]) {
-  const s = createSession({ decks, order: 'sequential', front: 'term' });
+function finished(decks = ['hiragana-basic'], missed = [1, 5], study = 'kana') {
+  const s = createSession({ study, decks, order: 'sequential', front: 'term' });
   s.answers = s.cardIds.map((_, i) => !missed.includes(i));
   return s;
 }
@@ -24,7 +24,7 @@ test('saves a session once, oldest first', () => {
   assert.equal(rest.length, 0);
   assert.deepEqual([first.decks, first.correct, first.total], [['katakana-dakuten'], 25, 25]);
   assert.deepEqual(second, {
-    id: late.id, finishedAt: '2026-02-01T00:00:00.000Z', decks: ['hiragana-basic'], order: 'sequential',
+    id: late.id, finishedAt: '2026-02-01T00:00:00.000Z', study: 'kana', decks: ['hiragana-basic'], order: 'sequential',
     front: 'term', total: 46, correct: 44, missed: ['hiragana:い', 'hiragana:か'],
   });
 });
@@ -39,6 +39,42 @@ test('export and import move history between devices without duplicates', () => 
   assert.equal(importHistory(phone, exportHistory(mac)), 1);
   assert.equal(importHistory(phone, exportHistory(mac)), 0);
   assert.deepEqual(listSessions(phone).map((x) => x.finishedAt.slice(8, 10)), ['01', '02', '03']);
+});
+
+test('words sessions keep their kind when saved, exported and imported', () => {
+  const [from, to] = [fakeStorage(), fakeStorage()];
+  saveSession(from, finished(['katakana-basic'], [0], 'words'), new Date('2026-01-01'));
+  saveSession(from, finished(), new Date('2026-01-02'));
+  assert.equal(importHistory(to, exportHistory(from)), 2);
+  assert.deepEqual(listSessions(to), listSessions(from));
+  assert.deepEqual(listSessions(to).map((x) => [x.study, x.correct, x.missed[0]]),
+    [['words', 45, 'katakana:ア'], ['kana', 44, 'hiragana:い']]);
+});
+
+// As the app wrote it before words sessions. Don't update it: people still have these.
+const VERSION_1 = JSON.stringify({
+  format: 'kana-history', version: 1, sessions: [
+    { id: '3f0c8a52-6a53-4a55-9d3f-0c1f5f5d7a10', finishedAt: '2026-01-05T10:00:00.000Z', decks: ['hiragana-basic'],
+      order: 'random', front: 'pronunciation', total: 46, correct: 45, missed: ['hiragana:ぬ'] },
+    { id: '3f0c8a52-6a53-4a55-9d3f-0c1f5f5d7a11', finishedAt: '2026-01-06T10:00:00.000Z', decks: ['katakana'],
+      order: 'sequential', front: 'term', total: 104, correct: 104, missed: [] },
+  ],
+});
+
+test('version 1 history stays complete, as kana sessions', () => {
+  const storage = fakeStorage();
+  storage.setItem('kana.history', VERSION_1);
+  const old = listSessions(storage);
+  assert.deepEqual(old.map((x) => [x.study, x.front, x.correct, x.total, x.missed]),
+    [['kana', 'pronunciation', 45, 46, ['hiragana:ぬ']], ['kana', 'term', 104, 104, []]]);
+  assert.equal(storage.getItem('kana.history'), VERSION_1); // reading changes nothing
+  saveSession(storage, finished(undefined, undefined, 'words'));
+  assert.deepEqual(listSessions(storage).slice(0, 2), old);
+  assert.equal(listSessions(storage).length, 3);
+
+  const other = fakeStorage();
+  assert.equal(importHistory(other, VERSION_1), 2);
+  assert.deepEqual(listSessions(other), old);
 });
 
 test('import accepts the old deck names', () => {
@@ -60,9 +96,10 @@ test('a bad file changes nothing', () => {
   const [x] = good.sessions;
   const withSession = (change) => JSON.stringify({ ...good, sessions: [x, { ...x, id: crypto.randomUUID(), ...change }] });
   const bad = [
-    '', 'hello', 'null', '[]', '{}', JSON.stringify({ ...good, version: 2 }), JSON.stringify({ ...good, sessions: [null] }),
+    '', 'hello', 'null', '[]', '{}', JSON.stringify({ ...good, version: 3 }), JSON.stringify({ ...good, sessions: [null] }),
     withSession({ id: 'x' }), withSession({ finishedAt: 'soon' }), withSession({ decks: [] }), withSession({ decks: ['toString'] }),
     withSession({ decks: ['hiragana-basic', 'hiragana-basic'] }), withSession({ order: 'up' }), withSession({ front: 'romaji' }),
+    withSession({ study: undefined }), withSession({ study: 'letters' }),
     withSession({ missed: ['katakana:ア'] }), withSession({ missed: ['hiragana:あ', 'hiragana:あ'] }), withSession({ missed: 3 }),
   ];
   for (const text of bad) assert.throws(() => importHistory(storage, text), undefined, text.slice(0, 80));
